@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f5f73">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>ניווט רומניה 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday travel tool, used in the car
+   IDEA a route card from a ski-trip ticket: one coloured line per day, stops as stations
+   PICTURE the day's line of stops itself, drawn in the day's colour
+   COLOUR white ground, deep ink, each day its own route colour from the printed map; Waze cyan and Maps blue on buttons
+   TYPE Rubik throughout, heavy for times and titles
+   LAYOUT sticky day strip on top, coloured day band, then the stop line; same on laptop, centred at 640px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1315);--ink:light-dark(#13201d,#e8eeec);--mut:light-dark(#5b6966,#9aa8a5);--line:light-dark(#e3e8e7,#26302f);--card:light-dark(#f4f7f6,#171d1f);--waze:#33ccff;--gm:light-dark(#1a5fd0,#7fb0ff);--day:#0f5f73}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;direction:rtl}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.brand{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:12px}
+.brand h1{font-size:20px;line-height:1.1;margin:0;font-weight:700;letter-spacing:-.01em}
+.brand span{color:var(--mut);font-size:13px;white-space:nowrap}
+.days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 0 12px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.chip{scroll-snap-align:start;flex:0 0 auto;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:6px 10px;min-width:58px;text-align:center;font:inherit;cursor:pointer}
+.chip b{display:block;font-size:20px;line-height:1.1}
+.chip small{font-size:12px;color:var(--mut)}
+.chip[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.chip[aria-pressed=true] small{color:#ffffffd0}
+.chip .today{display:block;font-size:11px;font-weight:700}
+.band{background:var(--day);color:#fff;padding-block:18px 20px}
+.band .row{display:flex;gap:14px;align-items:center}
+.band .num{font-size:52px;font-weight:700;line-height:.9;letter-spacing:-.03em}
+.band .date{font-size:14px;opacity:.9}
+.band h2{margin:2px 0 0;font-size:22px;line-height:1.15;font-weight:700;letter-spacing:-.01em}
+.sleep{margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#ffffff1f;border-radius:12px;padding:10px 12px}
+.sleep .t{font-size:14px}
+.sleep .t b{display:block;font-size:16px}
+.sleep .btns a{border-color:#ffffff80}
+.stops{list-style:none;margin:0;padding:18px 0 8px}
+.stop{position:relative;display:grid;grid-template-columns:auto 1fr;gap:0 14px;padding-bottom:22px}
+.stop::before{content:"";position:absolute;top:30px;bottom:0;right:21px;width:4px;background:var(--day);opacity:.35;border-radius:2px}
+.stop:last-child::before{display:none}
+.dot{grid-row:1/3;width:46px;height:46px;border-radius:50%;border:4px solid var(--day);background:var(--bg);display:grid;place-items:center;font-weight:700;font-size:13px;color:var(--day);cursor:pointer;padding:0;font-family:inherit;z-index:1}
+.stop.done .dot{background:var(--day);color:#fff}
+.stop.done .body{opacity:.55}
+.time{font-size:15px;font-weight:700;color:var(--day);white-space:nowrap}
+.body h3{margin:0;font-size:18px;line-height:1.25;font-weight:500}
+.body p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btns a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:12px;font-weight:500;font-size:15px;text-decoration:none;border:1.5px solid transparent;white-space:nowrap}
+.btns a:active{transform:translateY(1px)}
+.wz{background:var(--waze);color:#04202b}
+.gm{background:var(--bg);color:var(--gm);border-color:currentColor!important}
+.band .gm{background:#fff;color:#1a5fd0}
+.walk{background:var(--card);color:var(--ink);border-color:var(--line)!important}
+.ic{width:18px;height:18px;flex:none}
+.route{display:flex;justify-content:center;padding:4px 0 26px}
+.route a{color:var(--gm);font-weight:500;text-decoration:none;border-bottom:1.5px solid currentColor}
+.foot{color:var(--mut);font-size:13px;border-top:1px solid var(--line);padding-block:14px 28px}
+@media(min-width:700px){.band h2{font-size:26px}.band .num{font-size:64px}}
+@media(prefers-reduced-motion:no-preference){.stops{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
+</style>
+</head>
+<body>
+
+
+<div class="top"><div class="wrap">
+  <div class="brand"><h1>רומניה – ניווט לפי יום</h1><span dir="ltr">18–27.1.2027</span></div>
+  <div class="days" id="days" role="toolbar" aria-label="בחירת יום"></div>
+</div></div>
+<div class="band" id="band"><div class="wrap" id="bandIn"></div></div>
+<main class="wrap"><ol class="stops" id="stops"></ol><div class="route" id="route"></div></main>
+<div class="wrap foot">לחיצה על Waze או Google Maps פותחת ניווט מהמיקום שלכם. לחיצה על העיגול מסמנת עצירה כ"היינו" (נשמר רק במכשיר הזה). לפי תוכנית הטיול, גרסה 10. מתעדכן אוטומטית כשיש חיבור.</div>
+
+<script>
+{
+document.documentElement.lang='he';document.documentElement.dir='rtl';
+const P=(lat,lng)=>({ll:lat+','+lng});
+const Q=q=>({q});
+const D=[
+ {n:1,date:'18.1',wd:'שני',c:'#0f5f73',title:'נחיתה, דרכונים ופגישה בפיפרה',sleep:{n:'Aviației Park Residence',...Q('Aviației Park Residence, București')},stops:[
+  {t:'08:40',n:'נמל התעופה אוטופני – איסוף הרכב',d:'Klass Wagen: טרמינל היציאות, שער D, להתקשר לשאטל +40 374 020 002. איסוף 09:30.',...P(44.5711,26.085)},
+  {t:'11:32',n:'ParkLake – שירות הדרכונים',d:'קומה 1, דלפק 2. צהריים אחר כך באותו קניון.',...P(44.4205,26.149)},
+  {t:'13:30',n:'הדירה – Aviației Park Residence',d:'חניון תת־קרקעי. מנוחה.',...Q('Aviației Park Residence, București')},
+  {t:'17:30',n:'ארוחת ערב – Zexe',d:'Bd. Aviatorilor 40. חלופה: Casa Doina, Șos. Kiseleff 4.',...Q('Zexe, Bulevardul Aviatorilor 40, București')},
+  {t:'17:30',n:'חלופה – Casa Doina',d:'Șos. Kiseleff 4.',...Q('Casa Doina, Șoseaua Kiseleff 4, București')},
+  {t:'19:00',n:'Clinica Statera – פגישה',d:'Șos. Pipera 4. יוצאים מהמסעדה ב־18:40.',...P(44.479,26.0947)}]},
+ {n:2,date:'19.1',wd:'שלישי',c:'#3563a6',title:'סינאיה: רכבל, מזחלת וטירת קנטקוזינו',sleep:{n:'M Cabin, פרדאל',...P(45.4913,25.5706)},stops:[
+  {t:'09:00',n:'דקטלון בנסה',d:'Șos. București–Ploiești 83–87. ציוד שחסר לשלג.',...P(44.5062,26.0805)},
+  {t:'12:15',n:'גונדולת סינאיה – קוטה 1000',d:'חונים כאן. למעלה לקוטה 2000, וחזרה במזחלת ההרים.',...Q('Telegondola Sinaia Cota 1000')},
+  {t:'15:10',n:'טירת קנטקוזינו, בושטני',d:'הפארק והתצפית לצלב הגיבורים. 25 ליי לאדם.',...P(45.4139,25.5427)},
+  {t:'17:00',n:'M Cabin, פרדאל',d:'סופר בבושטני בדרך. מגיעים לפני החשיכה.',...P(45.4913,25.5706)}]},
+ {n:3,date:'20.1',wd:'רביעי',c:'#c8402e',title:'לאורך הפגראש לסיביו',sleep:{n:'Str. Partenie Cosma 23, סיביו',...Q('Strada Partenie Cosma 23, Sibiu')},stops:[
+  {t:'10:10',n:'מצודת פגראש',d:'עצירה על הדרך, כ־45 דקות.',...P(45.8445,24.9725)},
+  {t:'12:20',n:'סיביו – העיר העתיקה',d:'חניון ציבורי ליד העיר העתיקה. צהריים סביב הכיכר הגדולה.',...Q('Piața Mare, Sibiu')},
+  {t:'13:30',n:'הקתדרלה האוונגלית',d:'Piața Huet 1. התצפית מהמגדל באור יום.',walk:1,...Q('Biserica Evanghelică Sibiu')},
+  {t:'14:25',n:'גשר השקרים',d:'בין Piața Mică ל־Piața Huet.',walk:1,...Q('Podul Minciunilor Sibiu')},
+  {t:'14:40',n:'מוזיאון ברוקנטל',d:'Piața Mare 5. 12 ליי למבוגר, 3 לתלמיד.',walk:1,...Q('Muzeul Național Brukenthal Sibiu')},
+  {t:'15:50',n:'החומות והמגדלים',d:'רחוב Cetății, עד השקיעה (כ־17:10).',walk:1,...Q('Turnul Olarilor Sibiu')},
+  {t:'17:00',n:'Kaufland – Sibiu Promenada',d:'Str. Lector 3. מצרכים לשלושה לילות בבקתה.',...Q('Kaufland Sibiu Promenada')},
+  {t:'18:00',n:'הדירה בסיביו',d:'Str. Partenie Cosma 23, חניה מס\' 9. כביסה בערב.',...Q('Strada Partenie Cosma 23, Sibiu')},
+  {t:'19:15',n:'אופציה: המוזיאון האימרסיבי',d:'Str. Nicolae Bălcescu 13. ב־Bolt מהדירה.',...Q('Strada Nicolae Bălcescu 13, Sibiu')}]},
+ {n:4,date:'21.1',wd:'חמישי',c:'#1f7a4a',title:'סנובורד, יום ראשון',sleep:{n:'Vălari Frame, פלטיניש',...P(45.6855,23.9801)},stops:[
+  {t:'11:10',n:'ארנה פלטוש',d:'יוצאים מסיביו ב־10:15. שיעור 12:00–14:00, אחר כך מזחלות.',...P(45.6704,23.9356)},
+  {t:'16:00',n:'Vălari Frame – הבקתה',d:'צ\'ק־אין 15:00–19:00.',...P(45.6855,23.9801)},
+  {t:'',n:'אם חסר משהו: Profi ברשינארי',d:'פתוח עד 21:00, כ־20 דקות מהבקתה.',...P(45.7048761,24.0685322)}]},
+ {n:5,date:'22.1',wd:'שישי',c:'#1f7a4a',title:'סנובורד, יום שני',sleep:{n:'Vălari Frame, פלטיניש',...P(45.6855,23.9801)},stops:[
+  {t:'10:40',n:'ארנה פלטוש',d:'יוצאים ב־10:30. שיעור 11:00–13:00.',...P(45.6704,23.9356)},
+  {t:'',n:'אופציה: מוזיאון ASTRA',d:'הכפר הפתוח ביער דומברבה, כ־35 ק"מ.',...Q('Muzeul ASTRA, Sibiu')},
+  {t:'',n:'חזרה לבקתה',d:'',...P(45.6855,23.9801)}]},
+ {n:6,date:'23.1',wd:'שבת',c:'#7b45a0',title:'בלאה לאק ומלון הקרח',sleep:{n:'Vălari Frame, פלטיניש',...P(45.6855,23.9801)},stops:[
+  {t:'09:40',n:'בלאה קסקדה – הרכבל',d:'יוצאים ב־07:45. הלוך־חזור 160 ליי.',...P(45.649,24.6084)},
+  {t:'15:40',n:'חזרה לבקתה',d:'יוצאים מבלאה ב־13:45, לפני החשיכה.',...P(45.6855,23.9801)},
+  {t:'17:00',n:'אופציה: גלישת לילה – ארנה פלטוש',d:'17:00–21:00, 120 ליי לאדם. אם הרכבל סגור – יום סנובורד שלישי.',...P(45.6704,23.9356)}]},
+ {n:7,date:'24.1',wd:'ראשון',c:'#d9590c',title:'מפלטיניש לבוקרשט',sleep:{n:'Bd. Timișoara 56, בוקרשט',...Q('Bulevardul Timișoara 56, București')},stops:[
+  {t:'15:00',n:'הדירה – Bd. Timișoara 56',d:'יוצאים ב־09:30, 300 ק"מ. תיבת מפתחות, חניה מאחורי המחסום.',...Q('Bulevardul Timișoara 56, București')},
+  {t:'20:00',n:'Caru\' cu Bere',d:'Str. Stavropoleos 5. עדיף Bolt (כ־25 דקות).',...Q('Caru\' cu Bere, Strada Stavropoleos 5, București')}]},
+ {n:8,date:'25.1',wd:'שני',c:'#0f5f73',title:'Therme וערב בעיר',sleep:{n:'Bd. Timișoara 56, בוקרשט',...Q('Bulevardul Timișoara 56, București')},stops:[
+  {t:'10:00',n:'Therme בלוטשטי',d:'יוצאים ב־09:05. אזור Galaxy לתאומים.',...P(44.605,26.07)},
+  {t:'16:55',n:'חזרה לדירה',d:'יוצאים ב־16:00.',...Q('Bulevardul Timișoara 56, București')}]},
+ {n:9,date:'26.1',wd:'שלישי',c:'#0f5f73',title:'ארמון הפרלמנט ויום קניות',sleep:{n:'Bd. Timișoara 56, בוקרשט',...Q('Bulevardul Timișoara 56, București')},stops:[
+  {t:'09:30',n:'ארמון הפרלמנט – כניסת מבקרים',d:'Str. Izvor. יוצאים ב־08:55. דרכון לכל אחד.',...P(44.4275,26.0875)},
+  {t:'12:05',n:'Fashion House Militari',d:'Nike Outlet וצהריים. יוצאים עד 13:45.',...Q('Fashion House Outlet Centre Militari')},
+  {t:'15:00',n:'Clinica Statera – פגישה',d:'Șos. Pipera 4.',...P(44.479,26.0947)},
+  {t:'',n:'חזרה לדירה',d:'כ־40 דקות.',...Q('Bulevardul Timișoara 56, București')},
+  {t:'ערב',n:'Lacrimi și Sfinți',d:'Str. Șepcari 16. עדיף Bolt.',...Q('Lacrimi și Sfinți, Strada Șepcari 16, București')}]},
+ {n:10,date:'27.1',wd:'רביעי',c:'#0f5f73',title:'דרכונים, עיר עתיקה וטיסה',sleep:null,stops:[
+  {t:'10:05',n:'ParkLake – איסוף הדרכונים',d:'צ\'ק־אאוט ויציאה ב־09:15. פתוח 08:30–18:30.',...P(44.4205,26.149)},
+  {t:'11:00',n:'העיר העתיקה – חניה',d:'חניון מקורה ושמור, המזוודות בתא המטען.',...P(44.427,26.1039)},
+  {t:'13:00',n:'Hanu\' lui Manuc',d:'ארוחת צהריים.',...Q('Hanul lui Manuc, București')},
+  {t:'',n:'אופציה: AFI Cotroceni',d:'כרבע שעה מהעיר העתיקה. משם לשדה כ־45 דקות.',...P(44.4304,26.0527)},
+  {t:'17:00',n:'החזרת הרכב – Klass Wagen, OTP',d:'עד 18:00. בטרמינל עד 18:45. LY572 ב־21:45.',...Q('Klass Wagen Otopeni')}]}
+];
+
+const enc=encodeURIComponent;
+const dest=s=>s.ll?s.ll:enc(s.q);
+const waze=s=>s.ll?`https://waze.com/ul?ll=${s.ll}&navigate=yes`:`https://waze.com/ul?q=${enc(s.q)}&navigate=yes`;
+const gmap=(s,mode)=>`https://www.google.com/maps/dir/?api=1&destination=${dest(s)}&travelmode=${mode||'driving'}`;
+const esc=t=>String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const pin='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+const nav='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 3 3 10.5l7.2 2.3L12.5 20z"/></svg>';
+const btns=s=>s.walk
+  ?`<div class="btns"><a class="walk" href="${gmap(s,'walking')}" target="_blank" rel="noopener">${pin}ברגל ב־Google Maps</a></div>`
+  :`<div class="btns"><a class="wz" href="${waze(s)}" target="_blank" rel="noopener">${nav}Waze</a><a class="gm" href="${gmap(s)}" target="_blank" rel="noopener">${pin}Google Maps</a></div>`;
+
+let done={};
+try{done=JSON.parse(localStorage.getItem('ro-done')||'{}')||{}}catch(e){done={}}
+const saveDone=()=>{try{localStorage.setItem('ro-done',JSON.stringify(done))}catch(e){}};
+
+const now=new Date();
+const todayKey=now.getFullYear()===2027&&now.getMonth()===0&&now.getDate()>=18&&now.getDate()<=27?now.getDate()-17:0;
+let cur=todayKey;
+if(!cur){try{cur=+localStorage.getItem('ro-day')||1}catch(e){cur=1}}
+if(cur<1||cur>10)cur=1;
+
+const daysEl=document.getElementById('days');
+daysEl.innerHTML=D.map(d=>`<button class="chip" style="--c:${d.c}" data-n="${d.n}" aria-pressed="false"><b>${d.n}</b><small>${d.wd} ${d.date}</small>${d.n===todayKey?'<span class="today">היום</span>':''}</button>`).join('');
+daysEl.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)show(+b.dataset.n,true)});
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')show(Math.min(10,cur+1),true);if(e.key==='ArrowRight')show(Math.max(1,cur-1),true)});
+
+function show(n,user){
+  cur=n;const d=D[n-1];
+  try{localStorage.setItem('ro-day',n)}catch(e){}
+  document.documentElement.style.setProperty('--day',d.c);
+  daysEl.querySelectorAll('.chip').forEach(b=>{const on=+b.dataset.n===n;b.setAttribute('aria-pressed',on);if(on&&user)b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})});
+  const sl=d.sleep?`<div class="sleep"><div class="t">☾ ישנים הלילה<b><bdi>${esc(d.sleep.n)}</bdi></b></div>${btns(d.sleep)}</div>`:`<div class="sleep"><div class="t">✈ הלילה בדרך הביתה<b>LY572 ב־21:45 מ־OTP</b></div></div>`;
+  document.getElementById('bandIn').innerHTML=`<div class="row"><div class="num">${d.n}</div><div><div class="date">יום ${d.wd} · ${d.date}.2027</div><h2>${esc(d.title)}</h2></div></div>${sl}`;
+  document.getElementById('stops').innerHTML=d.stops.map((s,i)=>{const k=n+'-'+i;return `<li class="stop${done[k]?' done':''}" data-k="${k}"><button class="dot" aria-label="סימון היינו">${done[k]?'✓':i+1}</button><div class="body">${s.t?`<div class="time">${esc(s.t)}</div>`:''}<h3>${esc(s.n)}</h3>${s.d?`<p>${esc(s.d)}</p>`:''}${btns(s)}</div></li>`}).join('');
+  const drv=d.stops.filter(s=>!s.walk&&!/^(אופציה|חלופה|אם חסר)/.test(s.n));
+  if(drv.length>1){const last=drv[drv.length-1],way=drv.slice(0,-1).map(dest).join('%7C');
+    document.getElementById('route').innerHTML=`<a href="https://www.google.com/maps/dir/?api=1&destination=${dest(last)}&waypoints=${way}&travelmode=driving" target="_blank" rel="noopener">כל המסלול של היום ב־Google Maps</a>`;}
+  else document.getElementById('route').innerHTML='';
+  if(user)window.scrollTo({top:0,behavior:'smooth'});
+}
+document.getElementById('stops').addEventListener('click',e=>{const b=e.target.closest('.dot');if(!b)return;const li=b.closest('.stop'),k=li.dataset.k;if(done[k])delete done[k];else done[k]=1;saveDone();show(cur,false)});
+show(cur,false);
+setTimeout(()=>{const b=daysEl.querySelector('[aria-pressed=true]');if(b)b.scrollIntoView({inline:'center',block:'nearest'})},50);
+}
+</script>
+<script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))}</script>
+</body>
+</html>
